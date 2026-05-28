@@ -1,0 +1,495 @@
+{
+  "table_name": "mv_mf_research_bot_monthly_data_clean",
+  "table_description": "Core monthly fund-level table. One row per scheme per calendar month. Contains NAV, scheme attributes, all computed return metrics, risk ratios, drawdown stats, quartile rankings, and momentum/consistency scores. Use this table for fund performance queries, peer comparisons, and time-series analysis. Join with mf_research_bot_portfolio_data on amficode + year + month for stock-level context.",
+  "primary_key": [
+    "amficode",
+    "date"
+  ],
+  "date_granularity": "Monthly — one row per scheme per month-end date.",
+  "data_quality_notes": [
+    "Quartile convention: 1 = bottom 25% (worst), 4 = top 25% (best). Do NOT confuse Q1 with top performance.",
+    "benchmark_value and benchmarkvalueatinception may be null for ~30% of schemes that have composite/blended benchmarks with no single index value.",
+    "expense_ratio_perc and fund_manager may be null for older or inactive schemes.",
+    "active = False schemes are in the table for historical analysis but should be filtered out for current fund queries.",
+    "Rolling metrics (Sharpe, Beta, drawdown etc.) require at least 12 months of history — will be null for newer schemes.",
+    "All return columns are in percentage terms (e.g., 5.2 means 5.2%).",
+    "xirr is only populated for IDCW (dividend) schemes. Null for Growth plans."
+  ],
+  "use_cases": [
+    "Fund return comparisons across time periods (1m, 3m, 6m, 1y, 3y, 5y, 10y)",
+    "Risk-adjusted performance (Sharpe, Sortino, Alpha, Beta, Treynor, Information Ratio)",
+    "Peer-group quartile rankings within asset class and scheme category",
+    "Drawdown analysis — maximum loss, duration, recovery",
+    "Momentum and ranking consistency scoring",
+    "AMC-level or fund manager-level performance aggregation",
+    "Filtering active vs inactive schemes",
+    "Benchmark vs fund return comparison"
+  ],
+  "table_columns": [
+    {
+      "name": "amficode",
+      "type": "string",
+      "description": "AMFI-assigned unique scheme code. Primary key for joining with other tables."
+    },
+    {
+      "name": "schemecode",
+      "type": "string",
+      "description": "CRISIL internal scheme code. Use amficode for joins."
+    },
+    {
+      "name": "schemename",
+      "type": "string",
+      "description": "Full name of the mutual fund scheme (e.g., 'HDFC Large Cap Fund - Direct Plan - Growth')."
+    },
+    {
+      "name": "date",
+      "type": "date (YYYY-MM-DD)",
+      "description": "Date on which NAV and all computed metrics are recorded."
+    },
+    {
+      "name": "nav",
+      "type": "float",
+      "description": "Net Asset Value — the per-unit market value of the scheme on this date."
+    },
+    {
+      "name": "asset_class",
+      "type": "string (categorical)",
+      "description": "Broad asset class: Equity, Debt, Hybrid, Fund of Funds, Solution Oriented, Others."
+    },
+    {
+      "name": "scheme_category",
+      "type": "string (categorical)",
+      "description": "SEBI-defined fund category (e.g., Large Cap Fund, Liquid Fund, Flexi Cap Fund)."
+    },
+    {
+      "name": "amc_name",
+      "type": "string",
+      "description": "Name of the Asset Management Company managing the fund."
+    },
+    {
+      "name": "plan_name",
+      "type": "string (categorical)",
+      "description": "Plan type: Direct or Regular."
+    },
+    {
+      "name": "option_name",
+      "type": "string (categorical)",
+      "description": "Option type: Growth, IDCW (dividend), or Unclaimed."
+    },
+    {
+      "name": "riskometer",
+      "type": "string (categorical)",
+      "description": "SEBI risk label: Low, Low to Moderate, Moderate, Moderately High, High, Very High."
+    },
+    {
+      "name": "active",
+      "type": "boolean",
+      "description": "True if the scheme is currently active; False if discontinued or merged."
+    },
+    {
+      "name": "inceptiondate",
+      "type": "date (YYYY-MM-DD)",
+      "description": "Date the scheme was launched."
+    },
+    {
+      "name": "facevalue",
+      "type": "float",
+      "description": "Face value of one unit (typically ₹10). Used as start NAV for since-inception CAGR."
+    },
+    {
+      "name": "benchmark",
+      "type": "string",
+      "description": "Name of the benchmark index (e.g., Nifty 50 TRI). Used for all benchmark return calculations."
+    },
+    {
+      "name": "benchmark_value",
+      "type": "float",
+      "description": "Value of the benchmark index on this date."
+    },
+    {
+      "name": "benchmarkvalueatinception",
+      "type": "float",
+      "description": "Benchmark value on the scheme's inception date. Used for benchmark since-inception CAGR."
+    },
+    {
+      "name": "expense_ratio_perc",
+      "type": "float (%)",
+      "description": "Annual total expense ratio charged by the fund house, as a % of AUM."
+    },
+    {
+      "name": "fund_manager",
+      "type": "string",
+      "description": "Name(s) of the fund manager(s). May be null for older or inactive schemes."
+    },
+    {
+      "name": "dividend_yield_perc",
+      "type": "float (%)",
+      "description": "Dividend yield as a % of NAV. Relevant for IDCW schemes."
+    },
+    {
+      "name": "return_1m",
+      "type": "float (%)",
+      "description": "Fund absolute return over 1 month: (NAV_t / NAV_{t-1} − 1) × 100."
+    },
+    {
+      "name": "return_3m",
+      "type": "float (%)",
+      "description": "Fund absolute return over 3 months."
+    },
+    {
+      "name": "return_6m",
+      "type": "float (%)",
+      "description": "Fund absolute return over 6 months."
+    },
+    {
+      "name": "return_1y",
+      "type": "float (%)",
+      "description": "Fund absolute return over 12 months."
+    },
+    {
+      "name": "benchmark_return_1m",
+      "type": "float (%)",
+      "description": "Benchmark return over 1 month."
+    },
+    {
+      "name": "benchmark_return_3m",
+      "type": "float (%)",
+      "description": "Benchmark return over 3 months."
+    },
+    {
+      "name": "benchmark_return_6m",
+      "type": "float (%)",
+      "description": "Benchmark return over 6 months."
+    },
+    {
+      "name": "benchmark_return_1y",
+      "type": "float (%)",
+      "description": "Benchmark return over 12 months."
+    },
+    {
+      "name": "simple_annualized_return_1m",
+      "type": "float (%)",
+      "description": "1-month return annualised linearly (× 12)."
+    },
+    {
+      "name": "simple_annualized_return_3m",
+      "type": "float (%)",
+      "description": "3-month return annualised linearly (× 4)."
+    },
+    {
+      "name": "simple_annualized_return_6m",
+      "type": "float (%)",
+      "description": "6-month return annualised linearly (× 2)."
+    },
+    {
+      "name": "simple_annualized_return_1y",
+      "type": "float (%)",
+      "description": "1-year return — already annual."
+    },
+    {
+      "name": "returns_3y_cagr",
+      "type": "float (%)",
+      "description": "Fund CAGR over 3 years: ((NAV_t / NAV_{t-36})^(1/3) − 1) × 100."
+    },
+    {
+      "name": "returns_5y_cagr",
+      "type": "float (%)",
+      "description": "Fund CAGR over 5 years."
+    },
+    {
+      "name": "returns_10y_cagr",
+      "type": "float (%)",
+      "description": "Fund CAGR over 10 years."
+    },
+    {
+      "name": "return_cagr_since_inception",
+      "type": "float (%)",
+      "description": "Fund CAGR from inception date using face value as start NAV."
+    },
+    {
+      "name": "benchmark_returns_3y_cagr",
+      "type": "float (%)",
+      "description": "Benchmark CAGR over 3 years."
+    },
+    {
+      "name": "benchmark_returns_5y_cagr",
+      "type": "float (%)",
+      "description": "Benchmark CAGR over 5 years."
+    },
+    {
+      "name": "benchmark_returns_10y_cagr",
+      "type": "float (%)",
+      "description": "Benchmark CAGR over 10 years."
+    },
+    {
+      "name": "benchmark_return_cagr_since_inception",
+      "type": "float (%)",
+      "description": "Benchmark CAGR from fund inception date using benchmark value at inception."
+    },
+    {
+      "name": "variance_monthlyreturns_1y",
+      "type": "float",
+      "description": "Rolling 12-month variance of monthly fund returns."
+    },
+    {
+      "name": "stddev_monthlyreturns_1y",
+      "type": "float (%)",
+      "description": "Rolling 12-month standard deviation of monthly fund returns — the primary volatility measure."
+    },
+    {
+      "name": "rolling_avg_returns_3m",
+      "type": "float (%)",
+      "description": "Rolling 3-month average of monthly returns."
+    },
+    {
+      "name": "rolling_avg_returns_6m",
+      "type": "float (%)",
+      "description": "Rolling 6-month average of monthly returns."
+    },
+    {
+      "name": "rolling_avg_returns_1y",
+      "type": "float (%)",
+      "description": "Rolling 12-month average of monthly returns."
+    },
+    {
+      "name": "rolling_avg_returns_2y",
+      "type": "float (%)",
+      "description": "Rolling 24-month average of monthly returns."
+    },
+    {
+      "name": "rolling_avg_returns_3y",
+      "type": "float (%)",
+      "description": "Rolling 36-month average of monthly returns."
+    },
+    {
+      "name": "rolling_avg_returns_5y",
+      "type": "float (%)",
+      "description": "Rolling 60-month average of monthly returns."
+    },
+    {
+      "name": "max_drawdown_1y",
+      "type": "float (%)",
+      "description": "Maximum peak-to-trough NAV decline over a rolling 12-month window. Always negative or zero."
+    },
+    {
+      "name": "drawdown_start_1y",
+      "type": "date (YYYY-MM-DD)",
+      "description": "Month of the NAV peak that preceded the maximum drawdown."
+    },
+    {
+      "name": "drawdown_end_1y",
+      "type": "date (YYYY-MM-DD)",
+      "description": "Month of the NAV trough (bottom of the drawdown)."
+    },
+    {
+      "name": "max_drawdown_duration_1y",
+      "type": "integer (months)",
+      "description": "Number of months between drawdown start (peak) and end (trough)."
+    },
+    {
+      "name": "Excess_Return",
+      "type": "float (%)",
+      "description": "Fund return minus benchmark return each month. Positive = outperformed benchmark."
+    },
+    {
+      "name": "Deviation_Excess_Return",
+      "type": "float",
+      "description": "Rolling 12m standard deviation of excess returns — also called tracking error."
+    },
+    {
+      "name": "Sharpe_Ratio",
+      "type": "float",
+      "description": "Rolling 12m mean return / rolling 12m std dev. Higher = better risk-adjusted return. MAR = 0."
+    },
+    {
+      "name": "downside_return",
+      "type": "float (%)",
+      "description": "Returns below the minimum acceptable return (MAR = 0) — used to compute Sortino."
+    },
+    {
+      "name": "Downside_Deviation",
+      "type": "float",
+      "description": "Standard deviation of returns below MAR — denominator of Sortino Ratio."
+    },
+    {
+      "name": "Sortino_Ratio",
+      "type": "float",
+      "description": "Rolling 12m mean return / Downside Deviation. Penalises only downside risk. Higher is better."
+    },
+    {
+      "name": "Beta",
+      "type": "float",
+      "description": "Rolling 12m covariance(fund, benchmark) / variance(benchmark). >1 = more volatile than benchmark."
+    },
+    {
+      "name": "Alpha",
+      "type": "float (%)",
+      "description": "Rolling 12m: mean(return_1m) − Beta × mean(benchmark_return_1m). Positive = manager added value."
+    },
+    {
+      "name": "Treynor_Ratio",
+      "type": "float",
+      "description": "Rolling 12m mean return / Beta. Return per unit of market (systematic) risk. Higher is better."
+    },
+    {
+      "name": "Information_Ratio",
+      "type": "float",
+      "description": "Rolling 12m mean(excess_return) / std(excess_return). Consistency of alpha. Higher is better."
+    },
+    {
+      "name": "benchmark_deviation",
+      "type": "float",
+      "description": "Rolling 12m standard deviation of benchmark returns."
+    },
+    {
+      "name": "Net_Selectivity",
+      "type": "float (%)",
+      "description": "mean(return_1m) − (stddev_fund / stddev_benchmark) × mean(benchmark_return_1m). Pure stock-picking skill."
+    },
+    {
+      "name": "correlation_coefficient",
+      "type": "float (-1 to 1)",
+      "description": "Rolling 12m Pearson correlation between fund and benchmark returns."
+    },
+    {
+      "name": "R_Squared",
+      "type": "float (0 to 1)",
+      "description": "correlation_coefficient². Proportion of fund variance explained by the benchmark."
+    },
+    {
+      "name": "upcapture_ratio",
+      "type": "float (%)",
+      "description": "mean(fund return | benchmark>0) / mean(benchmark return | benchmark>0). >100% = outperforms in up markets."
+    },
+    {
+      "name": "downcapture_ratio",
+      "type": "float (%)",
+      "description": "mean(fund return | benchmark<0) / mean(benchmark return | benchmark<0). <100% = falls less in down markets."
+    },
+    {
+      "name": "max_gain_1y",
+      "type": "float (%)",
+      "description": "Maximum single-month return in the rolling 12-month window."
+    },
+    {
+      "name": "xirr",
+      "type": "float (%)",
+      "description": "Extended Internal Rate of Return for IDCW schemes using a 13-month rolling NAV window as proxy cash flows. Null for non-IDCW schemes."
+    },
+    {
+      "name": "return_1m_quartile_performance_ranking",
+      "type": "integer (1–4)",
+      "description": "Peer-group quartile for 1-month return. 1 = bottom 25%, 4 = top 25%. Peer group = same asset_class + scheme_category in the same month."
+    },
+    {
+      "name": "return_3m_quartile_performance_ranking",
+      "type": "integer (1–4)",
+      "description": "Peer-group quartile for 3-month return."
+    },
+    {
+      "name": "return_6m_quartile_performance_ranking",
+      "type": "integer (1–4)",
+      "description": "Peer-group quartile for 6-month return."
+    },
+    {
+      "name": "return_1y_quartile_performance_ranking",
+      "type": "integer (1–4)",
+      "description": "Peer-group quartile for 1-year return."
+    },
+    {
+      "name": "returns_3y_cagr_quartile_performance_ranking",
+      "type": "integer (1–4)",
+      "description": "Peer-group quartile for 3-year CAGR."
+    },
+    {
+      "name": "returns_5y_cagr_quartile_performance_ranking",
+      "type": "integer (1–4)",
+      "description": "Peer-group quartile for 5-year CAGR."
+    },
+    {
+      "name": "returns_10y_cagr_quartile_performance_ranking",
+      "type": "integer (1–4)",
+      "description": "Peer-group quartile for 10-year CAGR."
+    },
+    {
+      "name": "alpha_momentum_sign_consistency_1y",
+      "type": "float (0–100 %)",
+      "description": "% of last 12 months where Alpha > 0. 100 = always outperforming. 0 = always underperforming."
+    },
+    {
+      "name": "alpha_momentum_trend_1y",
+      "type": "float (-1 to 1)",
+      "description": "Rolling 12m correlation of Alpha with its time index. Positive = Alpha improving. Negative = deteriorating."
+    },
+    {
+      "name": "momentum_3m",
+      "type": "float (%)",
+      "description": "Short-term momentum: return_3m − return_6m. Positive = recent acceleration."
+    },
+    {
+      "name": "momentum_6m",
+      "type": "float (%)",
+      "description": "Medium-term momentum: return_6m − return_1y."
+    },
+    {
+      "name": "momentum_12m",
+      "type": "float (%)",
+      "description": "Long-term momentum: return_1y − returns_3y_cagr. Positive = recent year beat 3-year trend."
+    },
+    {
+      "name": "momentum_score",
+      "type": "float",
+      "description": "Composite momentum score: average z-score of momentum_3m, momentum_6m, momentum_12m within the peer group. Higher = stronger momentum vs peers."
+    },
+    {
+      "name": "ranking_consistency_return_1m",
+      "type": "float (0–100 %)",
+      "description": "% of last 12 months where fund was in quartile 3 or 4 (top half) for 1m return. Higher = more consistently above median."
+    },
+    {
+      "name": "ranking_volatility_return_1m",
+      "type": "float",
+      "description": "Rolling 12m std dev of 1m return quartile. Low = stable rank, High = erratic."
+    },
+    {
+      "name": "ranking_consistency_return_3m",
+      "type": "float (0–100 %)",
+      "description": "% of last 12 months in top half for 3m return quartile."
+    },
+    {
+      "name": "ranking_volatility_return_3m",
+      "type": "float",
+      "description": "Rolling 12m std dev of 3m return quartile."
+    },
+    {
+      "name": "ranking_consistency_return_6m",
+      "type": "float (0–100 %)",
+      "description": "% of last 12 months in top half for 6m return quartile."
+    },
+    {
+      "name": "ranking_volatility_return_6m",
+      "type": "float",
+      "description": "Rolling 12m std dev of 6m return quartile."
+    },
+    {
+      "name": "ranking_consistency_return_1y",
+      "type": "float (0–100 %)",
+      "description": "% of last 12 months in top half for 1y return quartile."
+    },
+    {
+      "name": "ranking_volatility_return_1y",
+      "type": "float",
+      "description": "Rolling 12m std dev of 1y return quartile."
+    },
+    {
+      "name": "ranking_consistency_returns_3y_cagr",
+      "type": "float (0–100 %)",
+      "description": "% of last 12 months in top half for 3y CAGR quartile."
+    },
+    {
+      "name": "ranking_volatility_returns_3y_cagr",
+      "type": "float",
+      "description": "Rolling 12m std dev of 3y CAGR quartile. Low = fund holds a stable peer-group position."
+    }
+  ]
+}

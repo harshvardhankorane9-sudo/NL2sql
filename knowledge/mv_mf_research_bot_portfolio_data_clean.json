@@ -1,0 +1,323 @@
+{
+  "table_name": "mv_mf_research_bot_portfolio_data_clean",
+  "table_description": "Monthly holdings-level table. One row per scheme per security per month. Contains every stock, bond, or other instrument held by each fund, with position size, share price, stock-level returns, entry/exit tracking, sector allocation, and advanced manager skill metrics (GT, CS, Return Gap, Active Share, ICI, Risk Shifting). Use this table for portfolio composition queries, stock-level analysis, sector allocation, and fund manager behaviour analysis. Join with mf_research_bot_monthly_data on amficode + year + month for scheme-level metrics.",
+  "primary_key": [
+    "amficode",
+    "date",
+    "isin"
+  ],
+  "date_granularity": "Monthly — one row per scheme per security per month-end portfolio disclosure date.",
+  "data_quality_notes": [
+    "percenttonav can exceed 100% for arbitrage funds due to derivative notional values — this is expected behaviour.",
+    "share_price is estimated from marketvalue / quantity and averaged across schemes. May differ from exchange price due to valuation method.",
+    "entry_date, exit_date, holding_return are null for securities that have never exited (still held) — exit_date is only populated once the stock leaves the portfolio.",
+    "holding_return is only populated on the EXIT row (last month of a holding run). Null for all other rows.",
+    "new_stock_added / stock_sold_out = 'NA' for the very first and last months of a scheme's history where no comparison month exists.",
+    "sector_percent_holding is null for non-equity securities (debt, cash, derivatives).",
+    "CS, GT, Active Share, ICI, Risk Shifting require at least 12 months of history and may be null for newer schemes.",
+    "credit_quality_score is only populated for debt fund holdings. Null for equity holdings.",
+    "marketvalue is in ₹ Crores. share_price is in ₹.",
+    "isin may be null for cash equivalents, TREPS, and certain derivative positions.",
+    "The table is split by asset_class — equity and non-equity data are stored separately and appended in SQL."
+  ],
+  "use_cases": [
+    "Sector-wise allocation of a fund (sum percenttonav by sector)",
+    "Top holdings of a fund (rank by percenttonav)",
+    "Stocks freshly bought or sold by a fund or across all AMCs",
+    "Entry and exit tracking — when a fund first bought and last held a stock",
+    "Stock-level return attribution (weighted_return columns)",
+    "Number of AMCs / schemes holding or buying a specific stock (bought_by_n_schemes, sold_by_n_schemes)",
+    "Fund manager skill metrics — GT Measure, Characteristic Selectivity, Return Gap",
+    "Active Share and Industry Concentration Index vs benchmark",
+    "Risk Shifting — is the manager taking more or less risk than holdings suggest",
+    "Credit quality analysis for debt funds",
+    "Cash holding changes month over month"
+  ],
+  "table_columns": [
+    {
+      "name": "amficode",
+      "type": "string",
+      "description": "AMFI-assigned unique scheme code. Primary join key with mf_research_bot_monthly_data."
+    },
+    {
+      "name": "schemecode",
+      "type": "string",
+      "description": "CRISIL internal scheme code."
+    },
+    {
+      "name": "schemename",
+      "type": "string",
+      "description": "Full name of the mutual fund scheme."
+    },
+    {
+      "name": "date",
+      "type": "date (YYYY-MM-DD)",
+      "description": "Month-end date of the portfolio disclosure. AMFI publishes holdings once per month."
+    },
+    {
+      "name": "companyname",
+      "type": "string",
+      "description": "Name of the company whose security is held. Null for cash equivalents, TREPS, and derivatives."
+    },
+    {
+      "name": "isin",
+      "type": "string",
+      "description": "12-character International Securities Identification Number. Null for some cash/derivative positions."
+    },
+    {
+      "name": "industry",
+      "type": "string (categorical)",
+      "description": "Raw industry classification as reported by AMFI (e.g., Private Sector Bank, Pharmaceuticals, IT Software)."
+    },
+    {
+      "name": "sector",
+      "type": "string (categorical)",
+      "description": "Broad sector mapped from industry (e.g., Financial Services, Healthcare, Information Technology)."
+    },
+    {
+      "name": "rating",
+      "type": "string (categorical)",
+      "description": "Credit rating of the security (e.g., CRISIL AAA, ICRA AA+). Primarily for debt instruments. Null for equity."
+    },
+    {
+      "name": "securityclass",
+      "type": "string (categorical)",
+      "description": "Type of security: Equity, Debt, REITs, InvITs, Cash and Bank, TREPS, CP, CD, GOI, NCD, Derivatives etc."
+    },
+    {
+      "name": "asset_class",
+      "type": "string (categorical)",
+      "description": "Broad asset class of the fund: Equity, Debt, Hybrid, Fund of Funds, Solution Oriented, Others."
+    },
+    {
+      "name": "scheme_category",
+      "type": "string (categorical)",
+      "description": "SEBI-defined fund category (e.g., Large Cap Fund, Liquid Fund, Flexi Cap Fund)."
+    },
+    {
+      "name": "amc_name",
+      "type": "string",
+      "description": "Name of the Asset Management Company."
+    },
+    {
+      "name": "fund_manager",
+      "type": "string",
+      "description": "Name(s) of the fund manager(s)."
+    },
+    {
+      "name": "benchmark",
+      "type": "string",
+      "description": "Benchmark index code used for Active Share and ICI calculations."
+    },
+    {
+      "name": "categorization",
+      "type": "string (categorical)",
+      "description": "SEBI/AMFI market cap category of the held stock: Large Cap, Mid Cap, Small Cap. Null for debt/cash."
+    },
+    {
+      "name": "quantity",
+      "type": "float",
+      "description": "Number of units/shares held at month end."
+    },
+    {
+      "name": "marketvalue",
+      "type": "float (₹ Crores)",
+      "description": "Market value of this holding in ₹ Crores."
+    },
+    {
+      "name": "percenttonav",
+      "type": "float (%)",
+      "description": "Holding as a % of the fund's total NAV. Weights sum to ~100% per fund per month (may exceed 100% for arbitrage funds)."
+    },
+    {
+      "name": "market_cap",
+      "type": "float (₹ Crores)",
+      "description": "Average 6-month market capitalisation of the stock from SEBI/AMFI data. Null for debt/cash."
+    },
+    {
+      "name": "aum",
+      "type": "float (₹ Crores)",
+      "description": "Total AUM of the scheme this month = sum of all holding market values."
+    },
+    {
+      "name": "share_price",
+      "type": "float (₹)",
+      "description": "Estimated market price per share = (marketvalue × 1e7) / quantity, averaged across schemes for the same ISIN."
+    },
+    {
+      "name": "share_return_1month",
+      "type": "float (%)",
+      "description": "1-month price return of this stock: (price_t / price_{t-1} − 1) × 100."
+    },
+    {
+      "name": "share_return_3month",
+      "type": "float (%)",
+      "description": "3-month price return of this stock."
+    },
+    {
+      "name": "share_return_6month",
+      "type": "float (%)",
+      "description": "6-month price return of this stock."
+    },
+    {
+      "name": "share_return_1year",
+      "type": "float (%)",
+      "description": "12-month price return of this stock."
+    },
+    {
+      "name": "share_return_stddev_1year",
+      "type": "float",
+      "description": "Rolling 12-month standard deviation of the stock's monthly returns — individual stock volatility."
+    },
+    {
+      "name": "share_rolling_avg_return_1year",
+      "type": "float (%)",
+      "description": "Rolling 12-month average of the stock's monthly returns."
+    },
+    {
+      "name": "entry_date",
+      "type": "date (YYYY-MM-DD)",
+      "description": "First month the fund held this stock in the current consecutive run. Resets on re-entry after a gap."
+    },
+    {
+      "name": "entry_price",
+      "type": "float (₹)",
+      "description": "Share price on entry_date — the cost basis for this holding run."
+    },
+    {
+      "name": "exit_date",
+      "type": "date (YYYY-MM-DD)",
+      "description": "Last month the fund held this stock before fully exiting. Null if still held."
+    },
+    {
+      "name": "exit_price",
+      "type": "float (₹)",
+      "description": "Share price on exit_date. Null if still held."
+    },
+    {
+      "name": "holding_return",
+      "type": "float (%)",
+      "description": "Return from entry to exit: (exit_price − entry_price) / entry_price × 100. Populated on the exit row only. Null for all other rows."
+    },
+    {
+      "name": "holding_period_months",
+      "type": "integer (months)",
+      "description": "Number of months from entry_date to the current row."
+    },
+    {
+      "name": "reentry_count",
+      "type": "integer",
+      "description": "Number of times this stock exited and came back into this fund. 0 = never exited before this run."
+    },
+    {
+      "name": "new_stock_added",
+      "type": "string (Yes/No/NA)",
+      "description": "'Yes' if stock first appeared this month; 'No' if already held; 'NA' if no prior month data available."
+    },
+    {
+      "name": "stock_sold_out",
+      "type": "string (Yes/No/NA)",
+      "description": "'Yes' if stock absent next month (fully exited); 'No' if still held; 'NA' if no next month data."
+    },
+    {
+      "name": "change_in_quantity",
+      "type": "float",
+      "description": "Change in shares held vs previous month. Positive = added, Negative = reduced, 0 = unchanged."
+    },
+    {
+      "name": "bought_flag",
+      "type": "integer (0/1)",
+      "description": "1 if quantity increased vs previous month."
+    },
+    {
+      "name": "sold_flag",
+      "type": "integer (0/1)",
+      "description": "1 if quantity > 0 this month but 0 or absent next month (full exit)."
+    },
+    {
+      "name": "bought_by_n_schemes",
+      "type": "integer",
+      "description": "Count of all schemes across all AMCs that increased position in this ISIN this month."
+    },
+    {
+      "name": "sold_by_n_schemes",
+      "type": "integer",
+      "description": "Count of all schemes across all AMCs that fully exited this ISIN this month."
+    },
+    {
+      "name": "sector_percent_holding",
+      "type": "float (%)",
+      "description": "Total % of NAV allocated to this stock's sector by the fund this month. Null for non-equity holdings."
+    },
+    {
+      "name": "return_1m",
+      "type": "float (%)",
+      "description": "Fund's 1-month return this month (from monthly data table)."
+    },
+    {
+      "name": "benchmark_return_1m",
+      "type": "float (%)",
+      "description": "Benchmark 1-month return this month."
+    },
+    {
+      "name": "expense_ratio_perc",
+      "type": "float (%)",
+      "description": "Annual expense ratio of the scheme — used in Return Gap calculation."
+    },
+    {
+      "name": "weighted_return_1month",
+      "type": "float (%)",
+      "description": "Contribution of this holding to fund's 1-month return = (percenttonav / 100) × share_return_1month."
+    },
+    {
+      "name": "weighted_return_3month",
+      "type": "float (%)",
+      "description": "Contribution of this holding to fund's 3-month return."
+    },
+    {
+      "name": "weighted_return_6month",
+      "type": "float (%)",
+      "description": "Contribution of this holding to fund's 6-month return."
+    },
+    {
+      "name": "weighted_return_1year",
+      "type": "float (%)",
+      "description": "Contribution of this holding to fund's 1-year return."
+    },
+    {
+      "name": "gt_trading_timing_ability",
+      "type": "float",
+      "description": "Grinblatt-Titman measure: Σ[(weight_t − weight_{t-12})/100 × stock_return_1m]. Positive = manager bought stocks before they rose. Scheme-level metric repeated for each holding row."
+    },
+    {
+      "name": "cs_stock_selection_prowess",
+      "type": "float",
+      "description": "Characteristic Selectivity: Σ[(percenttonav/100) × (stock_return − sector_ETF_return)]. Positive = stock picks beat their sector benchmark. Scheme-level metric."
+    },
+    {
+      "name": "return_gap_hidden_trading_value",
+      "type": "float (%)",
+      "description": "Return Gap: return_1m − (Σ[lagged_weight × stock_return / 100] − expense_ratio/12). Captures value from intra-month trading not visible in disclosed portfolios. Scheme-level metric."
+    },
+    {
+      "name": "active_share",
+      "type": "float (0–100)",
+      "description": "0.5 × Σ|fund_weight_i − benchmark_weight_i|. % of portfolio differing from benchmark. >60% = truly active. Scheme-level metric."
+    },
+    {
+      "name": "industry_concentration_index",
+      "type": "float",
+      "description": "Σ(fund_sector_weight − benchmark_sector_weight)². Higher = more concentrated sector bets vs benchmark. Scheme-level metric."
+    },
+    {
+      "name": "risk_shifting",
+      "type": "float",
+      "description": "Rolling 36m std dev of implied holding returns − rolling 36m std dev of actual fund return. Positive = fund taking more risk than disclosed holdings suggest. Scheme-level metric."
+    },
+    {
+      "name": "return_trade_signal",
+      "type": "integer (-1/0/1)",
+      "description": "+1 if good timing decision (bought before rise or sold before fall). -1 if bad timing. 0 if no quantity change."
+    }
+  ]
+}

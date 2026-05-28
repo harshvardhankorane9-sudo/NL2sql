@@ -1,0 +1,175 @@
+{
+    "table_name": "mv_mf_research_bot_benchmark_data_clean",
+    "table_description": "Stores benchmark index and ETF constituent-level data with sector exposure, weighted returns, and stock-level performance metrics for benchmark comparison and attribution analysis.",
+    "use_cases": [
+        "Benchmark composition analysis",
+        "Sector and industry exposure tracking",
+        "Benchmark vs scheme performance comparison",
+        "Stock-level benchmark attribution",
+        "ETF-based benchmark mapping"
+    ],
+    "data_quality_notes": [
+        "Date fields are stored as timestamp/text and should be cast to DATE for time-based analysis",
+        "Return and weighted return columns may contain NULL for insufficient history",
+        "Sector and industry fields are categorical and may require standardization",
+        "Percent holding fields are FLOAT and may not sum to exactly 100 due to rounding",
+        "Benchmark ETF details may be NULL when not applicable"
+    ],
+    "table_columns": [
+        {
+            "name": "date",
+            "type": "text",
+            "description": "Reporting date for the benchmark constituent data."
+        },
+        {
+            "name": "industry",
+            "type": "text",
+            "description": "Industry classification of the benchmark constituent."
+        },
+        {
+            "name": "securityclass",
+            "type": "text",
+            "description": "Security class (e.g., Equity, Debt)."
+        },
+        {
+            "name": "companyname",
+            "type": "text",
+            "description": "Name of the company or security in the benchmark."
+        },
+        {
+            "name": "isin",
+            "type": "text",
+            "description": "ISIN code of the benchmark constituent."
+        },
+        {
+            "name": "share_price",
+            "type": "float",
+            "description": "Market price of the benchmark constituent."
+        },
+        {
+            "name": "sector",
+            "type": "text",
+            "description": "Sector classification of the benchmark constituent."
+        },
+        {
+            "name": "share_return_1month",
+            "type": "float",
+            "description": "1-month return of the benchmark constituent."
+        },
+        {
+            "name": "share_return_3month",
+            "type": "float",
+            "description": "3-month return of the benchmark constituent."
+        },
+        {
+            "name": "share_return_6month",
+            "type": "float",
+            "description": "6-month return of the benchmark constituent."
+        },
+        {
+            "name": "share_return_1year",
+            "type": "float",
+            "description": "1-year return of the benchmark constituent."
+        },
+        {
+            "name": "share_rolling_avg_return_1year",
+            "type": "float",
+            "description": "Rolling average return over 1 year."
+        },
+        {
+            "name": "share_return_stddev_1year",
+            "type": "float",
+            "description": "Standard deviation of benchmark constituent returns over 1 year."
+        },
+        {
+            "name": "weighted_return_1month",
+            "type": "float",
+            "description": "Holding-weighted 1-month return contribution."
+        },
+        {
+            "name": "weighted_return_3month",
+            "type": "float",
+            "description": "Holding-weighted 3-month return contribution."
+        },
+        {
+            "name": "weighted_return_6month",
+            "type": "float",
+            "description": "Holding-weighted 6-month return contribution."
+        },
+        {
+            "name": "weighted_return_1year",
+            "type": "float",
+            "description": "Holding-weighted 1-year return contribution."
+        },
+        {
+            "name": "sector_percent_holding_etf",
+            "type": "float",
+            "description": "Sector allocation percentage within the benchmark ETF."
+        },
+        {
+            "name": "benchmark",
+            "type": "text",
+            "description": "Name of the benchmark index."
+        },
+        {
+            "name": "benchmark_value",
+            "type": "float",
+            "description": "Benchmark index value on the given date."
+        },
+        {
+            "name": "percent_holding_in_benchmark_etf",
+            "type": "float",
+            "description": "Percentage weight of the stock in the benchmark ETF."
+        },
+        {
+            "name": "avg_market_cap_6month_crs",
+            "type": "float",
+            "description": "Average market capitalization over last 6 months (in crores)."
+        },
+        {
+            "name": "benchmark_etf",
+            "type": "text",
+            "description": "Name of the benchmark ETF."
+        },
+        {
+            "name": "benchmark_etf_code",
+            "type": "int",
+            "description": "Identifier code of the benchmark ETF."
+        },
+        {
+            "name": "categorization",
+            "type": "text",
+            "description": "Market cap or style categorization (e.g., Large Cap)."
+        },
+        {
+            "name": "percent_holdings_in_benchmark",
+            "type": "float",
+            "description": "Percentage holding of the stock in the benchmark index."
+        },
+        {
+            "name": "sector_percent_holding_in_benchmark",
+            "type": "float",
+            "description": "Sector allocation percentage within the benchmark index."
+        },
+        {
+            "name": "avg_weighted_return_1month",
+            "type": "float",
+            "description": "Average weighted return of benchmark over 1 month."
+        },
+        {
+            "name": "avg_weighted_return_3month",
+            "type": "float",
+            "description": "Average weighted return of benchmark over 3 months."
+        },
+        {
+            "name": "avg_weighted_return_6month",
+            "type": "float",
+            "description": "Average weighted return of benchmark over 6 months."
+        },
+        {
+            "name": "avg_weighted_return_1year",
+            "type": "float",
+            "description": "Average weighted return of benchmark over 1 year."
+        }
+    ]
+}
